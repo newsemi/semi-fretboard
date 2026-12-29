@@ -1,0 +1,16 @@
+{
+  "name": "기지해방",
+  "short_name": "기지해방",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#2c1b13",
+  "theme_color": "#2c1b13",
+  "icons": [
+    {
+      "src": "icon-512.png?v=1",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
