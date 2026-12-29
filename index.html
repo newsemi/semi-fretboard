@@ -1,0 +1,1991 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>기지해방</title>
+<style>
+/*
+  [디자인 콘셉트 기록 — 기지해방 v2]
+  후보 3가지:
+  1. 종이 악보 노트 (크림 배경 + 오선지) — 흔한 학습 앱처럼 보일 수 있음
+  2. 어두운 디지털 LED 튜너 패널 — 차갑고 기계적인 느낌
+  3. 손에 들린 통기타의 짙은 로즈우드 지판 + 상아색 너트 + 니켈 프렛 + 자개 인레이 점
+  → 3번 선택! 실제 통기타를 내려다보며 줄을 튕기는 손맛이 나도록 구성.
+     v2에서는 0~15프렛으로 넓혀 C·G·D·A·E·F 전 키의 CAGED 5개 폼이
+     단 하나도 안 잘리고 왼쪽→오른쪽 사슬처럼 이어지도록 확장했습니다.
+*/
+
+:root {
+  --bg: #efe6d8;
+  --surface: #f8f2e8;
+  --surface-2: #e6dac6;
+  --ink: #231914;
+  --ink-dim: #655246;
+  --line: #d4c4ae;
+
+  /* 기타 목재 · 하드웨어 색 */
+  --wood-dark: #2c1b13;
+  --wood-mid: #432a1e;
+  --wood-light: #593928;
+  --nut: #f1e6cf;
+  --fret: #cfc7ba;
+  --fret-shadow: #1b100b;
+
+  /* 강조 색 (대비 4.5:1 이상 유지) */
+  --gold: #c98614;
+  --gold-bright: #f4b63f;
+  --gold-ink: #231604;
+  --teal: #1d7e73;
+  --teal-bright: #3dc0af;
+  --coral: #c84b31;
+  --coral-bright: #f07154;
+  --violet: #6b52ae;
+  --violet-bright: #a893f0;
+  --sky: #2d74b3;
+  --sky-bright: #66b2f5;
+  --ok: #257a49;
+  --bad: #b9382c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17120f;
+    --surface: #241c17;
+    --surface-2: #322620;
+    --ink: #f4ebe0;
+    --ink-dim: #bfa999;
+    --line: #47372d;
+    --wood-dark: #23150e;
+    --wood-mid: #3a2419;
+    --wood-light: #4f3122;
+    --gold: #e8a427;
+    --gold-bright: #ffcb5c;
+    --teal: #2ea193;
+    --teal-bright: #4fd4c3;
+    --coral: #df5e43;
+    --coral-bright: #ff8a6e;
+    --violet: #8c73d6;
+    --violet-bright: #b9a6ff;
+    --sky: #4a96d9;
+    --sky-bright: #7ec2ff;
+    --ok: #3ea868;
+    --bad: #e35d50;
+  }
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+  min-height: 100%;
+}
+
+body {
+  padding: max(12px, env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));
+}
+
+.app {
+  max-width: 1180px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* 상단 바 */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.brand h1 {
+  margin: 0;
+  font-family: "Jua", "Pretendard", sans-serif;
+  font-size: 25px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.brand .sub {
+  font-size: 13px;
+  color: var(--ink-dim);
+}
+
+.stat-pill {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-family: "JetBrains Mono", "Pretendard", monospace;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.stat-pill span b {
+  color: var(--gold);
+}
+
+/* 4모드 전환 탭 */
+.mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  background: var(--surface-2);
+  padding: 4px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+
+.mode-tab {
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink-dim);
+  font-family: "Pretendard", sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 4px;
+  transition: transform 0.08s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.mode-tab[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+}
+
+.mode-tab:active { transform: scale(0.97); }
+
+/* 컨트롤 패널 */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ctrl-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ctrl-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-dim);
+  min-width: 40px;
+}
+
+.chip-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.chip {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Pretendard", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+}
+
+.chip.mono {
+  font-family: "JetBrains Mono", "Pretendard", monospace;
+}
+
+.chip:active { transform: scale(0.95); }
+
+.chip[aria-pressed="true"] {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--gold-ink);
+}
+
+.chip.teal[aria-pressed="true"] {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #fff;
+}
+
+.chip.coral[aria-pressed="true"] {
+  background: var(--coral);
+  border-color: var(--coral);
+  color: #fff;
+}
+
+.action-btn {
+  min-height: 44px;
+  padding: 0 15px;
+  border-radius: 12px;
+  border: 1px solid var(--gold);
+  background: var(--gold);
+  color: var(--gold-ink);
+  font-family: "Pretendard", sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.08s ease;
+}
+
+.action-btn.ghost {
+  background: var(--bg);
+  color: var(--ink);
+  border-color: var(--line);
+  font-weight: 700;
+}
+
+.action-btn:active { transform: scale(0.96); }
+
+/* CAGED 5개 폼 카드 */
+.caged-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+@media (max-width: 640px) {
+  .caged-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.caged-card {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  padding: 9px 8px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--ink);
+  min-height: 58px;
+  transition: transform 0.08s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.caged-card:active { transform: scale(0.96); }
+.caged-card .c-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: "JetBrains Mono", "Pretendard", monospace;
+  font-size: 14px;
+  font-weight: 800;
+}
+.caged-card .c-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.caged-card .c-range {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: var(--ink-dim);
+  margin-top: 3px;
+}
+
+.caged-card.dimmed { opacity: 0.52; }
+.caged-card.active-C { border-color: var(--coral); box-shadow: inset 0 0 0 1px var(--coral); }
+.caged-card.active-A { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+.caged-card.active-G { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); }
+.caged-card.active-E { border-color: var(--sky); box-shadow: inset 0 0 0 1px var(--sky); }
+.caged-card.active-D { border-color: var(--violet); box-shadow: inset 0 0 0 1px var(--violet); }
+
+/* 퀴즈 배너 */
+.quiz-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.quiz-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.quiz-question {
+  font-family: "Jua", "Pretendard", sans-serif;
+  font-size: 21px;
+  line-height: 1.3;
+}
+
+.quiz-feedback {
+  font-size: 14px;
+  font-weight: 700;
+  min-height: 20px;
+}
+
+.quiz-feedback.ok { color: var(--ok); }
+.quiz-feedback.bad { color: var(--bad); }
+
+.note-pad {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.note-btn {
+  min-height: 48px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "JetBrains Mono", "Pretendard", monospace;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.08s ease, background 0.12s ease;
+}
+
+.note-btn small {
+  display: block;
+  font-family: "Pretendard", sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-dim);
+}
+
+.note-btn:active { transform: scale(0.94); }
+.note-btn.correct { background: var(--ok); border-color: var(--ok); color: #fff; }
+.note-btn.correct small { color: rgba(255,255,255,0.85); }
+.note-btn.wrong { background: var(--bad); border-color: var(--bad); color: #fff; }
+.note-btn.wrong small { color: rgba(255,255,255,0.85); }
+
+/* ===== 로즈우드 지판 영역 (0~15프렛) ===== */
+.board-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 16px;
+  background: var(--wood-dark);
+  border: 2px solid #1a0f0a;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25), inset 0 2px 6px rgba(255, 220, 180, 0.06);
+  min-width: 0;
+}
+
+.fretboard {
+  min-width: 960px;
+  width: 100%;
+  position: relative;
+  user-select: none;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 200, 150, 0.025) 0px,
+      rgba(255, 200, 150, 0.025) 3px,
+      rgba(0, 0, 0, 0.03) 3px,
+      rgba(0, 0, 0, 0.03) 7px
+    ),
+    linear-gradient(180deg, var(--wood-light) 0%, var(--wood-mid) 50%, var(--wood-dark) 100%);
+}
+
+/* 1줄 = 개방현(0프렛) + 1~15프렛 */
+.fb-row {
+  display: grid;
+  grid-template-columns:
+    52px
+    1.18fr 1.13fr 1.09fr 1.05fr 1.02fr 0.99fr
+    0.96fr 0.93fr 0.91fr 0.89fr 0.87fr 0.85fr
+    0.83fr 0.81fr 0.79fr;
+  position: relative;
+}
+
+.fb-head {
+  background: rgba(15, 9, 6, 0.48);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+.fret-num {
+  text-align: center;
+  padding: 7px 0;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(241, 230, 207, 0.72);
+}
+
+.fret-num.dot-mark { color: var(--gold-bright); }
+
+.fret-num.sticky-open {
+  position: sticky;
+  left: 0;
+  z-index: 6;
+  background: #23150f;
+  border-right: 4px solid var(--nut);
+}
+
+/* 실제 기타 줄 */
+.string-row { height: 48px; }
+
+.string-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  height: var(--sw, 2px);
+  background: var(--sc, linear-gradient(180deg, #f3e4c7, #a97c46 65%, #5b3f20));
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.string-row.plucked::before {
+  animation: strVib 0.28s ease-out;
+}
+
+@keyframes strVib {
+  0% { transform: translateY(calc(-50% - 2.5px)); }
+  25% { transform: translateY(calc(-50% + 2px)); }
+  50% { transform: translateY(calc(-50% - 1.2px)); }
+  75% { transform: translateY(calc(-50% + 0.8px)); }
+  100% { transform: translateY(-50%); }
+}
+
+.cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  z-index: 3;
+  border-right: 2.5px solid var(--fret);
+  box-shadow: inset -1px 0 2px var(--fret-shadow);
+}
+
+.cell.open-cell {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  background: #2b1a12;
+  border-right: 6px solid var(--nut);
+  box-shadow: 2px 0 6px rgba(0,0,0,0.45);
+}
+
+.cell.caged-zone-C { background: rgba(240, 113, 84, 0.16); }
+.cell.caged-zone-A { background: rgba(244, 182, 63, 0.16); }
+.cell.caged-zone-G { background: rgba(61, 192, 175, 0.16); }
+.cell.caged-zone-E { background: rgba(102, 178, 245, 0.16); }
+.cell.caged-zone-D { background: rgba(168, 147, 240, 0.18); }
+
+.cell:active .dot { transform: scale(0.88); }
+
+/* 자개 인레이 점 (3·5·7·9·15는 중앙, 12는 더블) */
+.inlay-dot {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fffdf7, #cfc4b0 70%, #8f8472);
+  opacity: 0.45;
+  pointer-events: none;
+  z-index: 1;
+  bottom: -5.5px;
+}
+
+/* 음표 동그라미 마커 */
+.dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "JetBrains Mono", "Pretendard", monospace;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  transition: transform 0.1s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+  pointer-events: none;
+  position: relative;
+  z-index: 4;
+}
+
+.dot.hidden { opacity: 0; transform: scale(0.5); }
+
+.dot.dim {
+  background: rgba(244, 234, 220, 0.22);
+  color: rgba(255, 248, 236, 0.85);
+  border: 1px solid rgba(255, 248, 236, 0.28);
+}
+
+.dot.scale {
+  background: #f5ecdc;
+  color: #241812;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.45);
+}
+
+.dot.root {
+  background: var(--gold-bright);
+  color: #241602;
+  box-shadow: 0 0 0 3px rgba(244, 182, 63, 0.32), 0 3px 8px rgba(0,0,0,0.45);
+}
+
+.dot.octave-hit {
+  background: var(--coral-bright);
+  color: #260a03;
+  box-shadow: 0 0 0 3px rgba(240, 113, 84, 0.38), 0 3px 10px rgba(0,0,0,0.5);
+}
+
+.dot.octave-origin {
+  background: var(--gold-bright);
+  color: #241602;
+  box-shadow: 0 0 0 4px #fff, 0 3px 12px rgba(0,0,0,0.6);
+  transform: scale(1.1);
+}
+
+/* 트라이어드 전위별 색상 */
+.dot.tri-0 {
+  background: var(--gold-bright);
+  color: #241602;
+  box-shadow: 0 0 0 3px rgba(244, 182, 63, 0.35), 0 3px 8px rgba(0,0,0,0.5);
+}
+.dot.tri-1 {
+  background: var(--teal-bright);
+  color: #062420;
+  box-shadow: 0 0 0 3px rgba(61, 192, 175, 0.35), 0 3px 8px rgba(0,0,0,0.5);
+}
+.dot.tri-2 {
+  background: var(--violet-bright);
+  color: #190f35;
+  box-shadow: 0 0 0 3px rgba(168, 147, 240, 0.38), 0 3px 8px rgba(0,0,0,0.5);
+}
+.dot.tri-dim {
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* CAGED 폼별 색상 (으뜸음 루트는 흰 테두리로 콕 집어 강조!) */
+.dot.caged-C { background: var(--coral-bright); color: #2a0a03; box-shadow: 0 2px 7px rgba(0,0,0,0.5); }
+.dot.caged-A { background: var(--gold-bright);  color: #241602; box-shadow: 0 2px 7px rgba(0,0,0,0.5); }
+.dot.caged-G { background: var(--teal-bright);  color: #04211d; box-shadow: 0 2px 7px rgba(0,0,0,0.5); }
+.dot.caged-E { background: var(--sky-bright);   color: #041d36; box-shadow: 0 2px 7px rgba(0,0,0,0.5); }
+.dot.caged-D { background: var(--violet-bright);color: #190f35; box-shadow: 0 2px 7px rgba(0,0,0,0.5); }
+
+.dot.caged-root {
+  box-shadow: 0 0 0 3px #fff, 0 3px 11px rgba(0,0,0,0.62);
+  transform: scale(1.07);
+}
+
+.dot.quiz-target {
+  background: var(--gold-bright);
+  color: #241602;
+  font-size: 16px;
+  box-shadow: 0 0 0 4px rgba(255, 203, 92, 0.45), 0 4px 12px rgba(0,0,0,0.6);
+  animation: pulseDot 1.1s ease-in-out infinite;
+}
+.dot.quiz-ok { background: var(--ok); color: #fff; box-shadow: 0 0 0 4px rgba(62, 168, 104, 0.45); }
+.dot.quiz-bad { background: var(--bad); color: #fff; }
+
+/* 뮤트(안 치는 줄) X 표시 — CAGED 폼 강조 시 */
+.mute-mark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 15px;
+  font-weight: 800;
+  color: rgba(255, 130, 110, 0.85);
+  pointer-events: none;
+  z-index: 6;
+}
+
+@keyframes pulseDot {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+
+.open-badge {
+  position: absolute;
+  left: 4px;
+  top: 3px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 9px;
+  color: rgba(241, 230, 207, 0.55);
+  pointer-events: none;
+}
+
+/* 하단 정보줄 */
+.readout {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.readout-main { font-size: 15px; line-height: 1.45; }
+.readout-main b { font-family: "JetBrains Mono", "Pretendard", monospace; color: var(--gold); }
+.readout-tip { font-size: 13px; color: var(--ink-dim); line-height: 1.45; }
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+
+.legend i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  margin-right: 4px;
+  vertical-align: -1px;
+}
+
+.tri-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tri-card {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  padding: 10px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--ink);
+  min-height: 62px;
+  transition: transform 0.08s ease, border-color 0.15s ease;
+}
+
+.tri-card:active { transform: scale(0.97); }
+.tri-card .t-name { font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+.tri-card .t-notes { font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--ink-dim); margin-top: 4px; }
+.tri-card.active-0 { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+.tri-card.active-1 { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); }
+.tri-card.active-2 { border-color: var(--violet); box-shadow: inset 0 0 0 1px var(--violet); }
+
+.scroll-hint {
+  font-size: 12px;
+  color: var(--ink-dim);
+  text-align: right;
+  margin-top: -6px;
+}
+
+@media (min-width: 980px) {
+  .scroll-hint { display: none; }
+  .string-row { height: 54px; }
+  .dot { width: 37px; height: 37px; font-size: 12.5px; }
+}
+
+.hide { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- 상단 타이틀 + 기록 표시 -->
+  <header class="top">
+    <div class="brand">
+      <h1>기지해방</h1>
+      <span class="sub">기타 지판 해방 프로젝트 · v2 · 0~15프렛</span>
+    </div>
+    <div class="stat-pill" id="statPill">
+      <span>연속 <b id="streakNow">0</b></span>
+      <span>최고 <b id="streakBest">0</b></span>
+      <span>정답 <b id="accRate">-</b></span>
+    </div>
+  </header>
+
+  <!-- 4모드 전환 탭 -->
+  <nav class="mode-tabs" role="tablist" aria-label="훈련 모드">
+    <button class="mode-tab" role="tab" data-mode="explore" aria-selected="true">탐색</button>
+    <button class="mode-tab" role="tab" data-mode="caged" aria-selected="false">CAGED</button>
+    <button class="mode-tab" role="tab" data-mode="triad" aria-selected="false">트라이어드</button>
+    <button class="mode-tab" role="tab" data-mode="quiz" aria-selected="false">퀴즈</button>
+  </nav>
+
+  <!-- 1) 탐색 · 옥타브 패널 -->
+  <section class="panel" id="panelExplore">
+    <div class="ctrl-row">
+      <span class="ctrl-label">키</span>
+      <div class="chip-strip" id="keyChips"></div>
+    </div>
+    <div class="ctrl-row">
+      <span class="ctrl-label">표시</span>
+      <div class="chip-strip" id="labelChips">
+        <button class="chip" data-label="ko" aria-pressed="true">도레미</button>
+        <button class="chip mono" data-label="en" aria-pressed="false">C·D·E</button>
+        <button class="chip mono" data-label="deg" aria-pressed="false">1~7도</button>
+      </div>
+      <button class="chip coral" id="octaveToggle" aria-pressed="true">옥타브 치트키 ON</button>
+    </div>
+  </section>
+
+  <!-- 2) CAGED 5폼 패널 (v2 신설!) -->
+  <section class="panel hide" id="panelCaged">
+    <div class="ctrl-row">
+      <span class="ctrl-label">코드</span>
+      <div class="chip-strip" id="cagedKeyChips"></div>
+    </div>
+    <div class="ctrl-row">
+      <span class="ctrl-label">보기</span>
+      <div class="chip-strip">
+        <button class="chip" id="cagedViewSingle" aria-pressed="true">선택한 폼만 크게</button>
+        <button class="chip" id="cagedViewChain" aria-pressed="false">5개 연결 사슬</button>
+      </div>
+      <button class="action-btn ghost" id="playAllCaged">5개 폼 순서대로 스트럼</button>
+    </div>
+    <div class="caged-grid" id="cagedCards"></div>
+  </section>
+
+  <!-- 3) 트라이어드(화성학) 패널 -->
+  <section class="panel hide" id="panelTriad">
+    <div class="ctrl-row">
+      <span class="ctrl-label">키</span>
+      <div class="chip-strip" id="triKeyChips"></div>
+    </div>
+    <div class="ctrl-row">
+      <span class="ctrl-label">코드</span>
+      <div class="chip-strip" id="triDegChips"></div>
+    </div>
+    <div class="ctrl-row">
+      <span class="ctrl-label">줄</span>
+      <div class="chip-strip" id="triSetChips">
+        <button class="chip" data-triset="123" aria-pressed="true">1·2·3번 줄</button>
+        <button class="chip" data-triset="234" aria-pressed="false">2·3·4번 줄</button>
+      </div>
+      <button class="action-btn ghost" id="playAllTriads">3개 전위 차례로 듣기</button>
+    </div>
+    <div class="tri-cards" id="triCards"></div>
+  </section>
+
+  <!-- 4) 퀴즈 패널 -->
+  <section class="panel hide" id="panelQuiz">
+    <div class="ctrl-row">
+      <span class="ctrl-label">범위</span>
+      <div class="chip-strip" id="quizScopeChips">
+        <button class="chip" data-scope="65" aria-pressed="true">6·5번 줄</button>
+        <button class="chip" data-scope="4321" aria-pressed="false">4~1번 줄</button>
+        <button class="chip" data-scope="all" aria-pressed="false">전체 6줄</button>
+      </div>
+      <div class="chip-strip" id="quizTypeChips" style="justify-content:flex-end;">
+        <button class="chip teal" data-qtype="find" aria-pressed="true">지판에서 찾기</button>
+        <button class="chip teal" data-qtype="name" aria-pressed="false">음 맞히기</button>
+        <button class="chip teal" data-qtype="mix" aria-pressed="false">섞어서</button>
+      </div>
+    </div>
+    <div class="quiz-box">
+      <div class="quiz-prompt">
+        <div>
+          <div class="quiz-question" id="quizQuestion">문제를 불러오는 중...</div>
+          <div class="quiz-feedback" id="quizFeedback"></div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="action-btn ghost" id="quizHintBtn">힌트 소리</button>
+          <button class="action-btn" id="quizNextBtn">다음 문제</button>
+        </div>
+      </div>
+      <div class="note-pad hide" id="notePad"></div>
+    </div>
+  </section>
+
+  <!-- 메인 로즈우드 지판 -->
+  <div class="board-wrap" id="boardWrap">
+    <div class="fretboard" id="fretboard" role="application" aria-label="기타 지판"></div>
+  </div>
+  <div class="scroll-hint">← 좌우로 밀어서 15프렛까지 볼 수 있어요 →</div>
+
+  <!-- 하단 정보줄 -->
+  <section class="readout" id="readout">
+    <div>
+      <div class="readout-main" id="readoutMain">아무 칸이나 눌러 보세요! 따뜻한 기타 소리와 함께 음이름·옥타브 위치를 보여 드립니다.</div>
+      <div class="readout-tip" id="readoutTip">치트키: 같은 음은 보통 <b>2줄 아래 + 2프렛 오른쪽</b> (2·3번 줄을 걸치면 <b>+3프렛</b>)에 있어요.</div>
+    </div>
+    <div class="legend" id="legendBox"></div>
+  </section>
+
+</div>
+
+<script>
+/* =========================================================================
+   기지해방 v2 — 기타 지판 훈련기 핵심 데이터 & 로직
+   세미님이 열어 보고 공부하시기 편하도록 모든 계산에 한글 주석을 달았습니다.
+   ========================================================================= */
+
+// 지판 최대 프렛 수 (v2: CAGED 전 키 5개 폼이 잘리지 않도록 12 → 15프렛 확장!)
+const MAX_FRET = 15;
+
+// 반음 12음표 배열 (0=C, 1=C#, ..., 11=B)
+const NOTES_EN = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const NOTES_KO = ['도', '도#', '레', '레#', '미', '파', '파#', '솔', '솔#', '라', '라#', '시'];
+
+// 자연음 인덱스 (샵 없는 흰 건반)
+const NATURAL_PCS = [0, 2, 4, 5, 7, 9, 11];
+
+// 장조 스케일 반음 간격 (온-온-반-온-온-온-반)
+const MAJOR_INTERVALS = [0, 2, 4, 5, 7, 9, 11];
+
+// 장조 다이아토닉 3화음 규칙 (1·4·5 메이저, 2·3·6 마이너)
+const DIATONIC_DEGREES = [
+  { idx: 0, roman: 'I',   deg: 1, quality: '',  label: '메이저' },
+  { idx: 1, roman: 'ii',  deg: 2, quality: 'm', label: '마이너' },
+  { idx: 2, roman: 'iii', deg: 3, quality: 'm', label: '마이너' },
+  { idx: 3, roman: 'IV',  deg: 4, quality: '',  label: '메이저' },
+  { idx: 4, roman: 'V',   deg: 5, quality: '',  label: '메이저' },
+  { idx: 5, roman: 'vi',  deg: 6, quality: 'm', label: '마이너' }
+];
+
+// 기타 표준 튜닝 (위에서 아래: 1번 줄 E4 → 6번 줄 E2)
+const STRINGS = [
+  { num: 1, midi: 64, thick: '1.3px', color: 'linear-gradient(180deg, #ffffff, #bdbdbd 70%, #7d7d7d)' },
+  { num: 2, midi: 59, thick: '1.6px', color: 'linear-gradient(180deg, #fafafa, #b4b4b4 70%, #757575)' },
+  { num: 3, midi: 55, thick: '2.1px', color: 'linear-gradient(180deg, #f3e0bf, #b58852 70%, #644522)' },
+  { num: 4, midi: 50, thick: '2.6px', color: 'linear-gradient(180deg, #efd8b0, #a87b45 70%, #5c3f1d)' },
+  { num: 5, midi: 45, thick: '3.2px', color: 'linear-gradient(180deg, #ebd0a2, #9b6f3a 70%, #523618)' },
+  { num: 6, midi: 40, thick: '3.9px', color: 'linear-gradient(180deg, #e5c693, #8e6331 70%, #482e13)' }
+];
+
+const INLAY_FRETS = [3, 5, 7, 9, 12, 15];
+
+const KEY_OPTIONS = [
+  { id: 'all', name: '전체', pc: null },
+  { id: 'C',   name: 'C',    pc: 0 },
+  { id: 'G',   name: 'G',    pc: 7 },
+  { id: 'D',   name: 'D',    pc: 2 },
+  { id: 'A',   name: 'A',    pc: 9 },
+  { id: 'E',   name: 'E',    pc: 4 },
+  { id: 'F',   name: 'F',    pc: 5 }
+];
+
+/*
+  [CAGED 5개 오픈코드 폼 템플릿 (메이저)]
+  offsets 객체의 키는 줄 번호(6~1), 값은 기준 프렛(base)으로부터의 상대 위치(+0 ~ +3)입니다.
+  null 이면 해당 줄은 뮤트(안 치는 줄)입니다.
+  anchor: { strNum, offset } → 이 폼의 으뜸음(Root)이 걸리는 기준 줄과 오프셋.
+  예) C폼: 오픈 C가 [x,3,2,0,1,0] 이므로 base=0일 때 5번 줄 +3이 루트(C)!
+      D키의 C폼을 잡고 싶으면 5번 줄 D(5프렛)에서 3을 빼서 base=2 → [x,5,4,2,3,2] 완성!
+*/
+const CAGED_TEMPLATES = [
+  {
+    form: 'C', colorVar: 'var(--coral-bright)',
+    anchor: { strNum: 5, offset: 3 },
+    offsets: { 6: null, 5: 3, 4: 2, 3: 0, 2: 1, 1: 0 }
+  },
+  {
+    form: 'A', colorVar: 'var(--gold-bright)',
+    anchor: { strNum: 5, offset: 0 },
+    offsets: { 6: null, 5: 0, 4: 2, 3: 2, 2: 2, 1: 0 }
+  },
+  {
+    form: 'G', colorVar: 'var(--teal-bright)',
+    anchor: { strNum: 6, offset: 3 },
+    offsets: { 6: 3, 5: 2, 4: 0, 3: 0, 2: 0, 1: 3 }
+  },
+  {
+    form: 'E', colorVar: 'var(--sky-bright)',
+    anchor: { strNum: 6, offset: 0 },
+    offsets: { 6: 0, 5: 2, 4: 2, 3: 1, 2: 0, 1: 0 }
+  },
+  {
+    form: 'D', colorVar: 'var(--violet-bright)',
+    anchor: { strNum: 4, offset: 0 },
+    offsets: { 6: null, 5: null, 4: 0, 3: 2, 2: 3, 1: 2 }
+  }
+];
+
+/*
+  주어진 코드(targetPc)의 CAGED 5개 폼을 0~15프렛 안에서 가장 자연스러운 위치로 배치하고,
+  지판 왼쪽→오른쪽 순서(minFret 오름차순)로 정렬해 돌려줍니다.
+  예: C키 → C(0~3f) → A(3~5f) → G(5~8f) → E(8~10f) → D(10~13f)!
+*/
+function computeCagedForms(targetPc) {
+  const result = CAGED_TEMPLATES.map(tpl => {
+    const anchorStr = STRINGS.find(s => s.num === tpl.anchor.strNum);
+    // 폼 내 최대 오프셋 (대부분 2 또는 3)
+    const maxOff = Math.max(...Object.values(tpl.offsets).filter(v => v !== null));
+
+    // 기준 프렛(base) 후보를 0 ~ (MAX_FRET - maxOff) 범위에서 모두 검사해 가장 낮은 유효 위치 선택
+    let chosenBase = null;
+    for (let base = 0; base <= MAX_FRET - maxOff; base++) {
+      const rootFret = base + tpl.anchor.offset;
+      if ((anchorStr.midi + rootFret) % 12 === targetPc) {
+        chosenBase = base;
+        break;
+      }
+    }
+
+    const notes = [];
+    const muted = [];
+    if (chosenBase !== null) {
+      [6, 5, 4, 3, 2, 1].forEach(strNum => {
+        const off = tpl.offsets[strNum];
+        if (off === null) {
+          muted.push(strNum);
+        } else {
+          const fret = chosenBase + off;
+          const s = STRINGS.find(x => x.num === strNum);
+          const midi = s.midi + fret;
+          const pc = midi % 12;
+          notes.push({ strNum, fret, midi, pc, isRoot: pc === targetPc });
+        }
+      });
+    }
+
+    const minFret = chosenBase === null ? 99 : chosenBase;
+    const maxFret = chosenBase === null ? 99 : chosenBase + maxOff;
+    return {
+      form: tpl.form,
+      colorVar: tpl.colorVar,
+      chordName: NOTES_EN[targetPc],
+      base: chosenBase,
+      minFret,
+      maxFret,
+      notes,
+      muted
+    };
+  });
+
+  // 지판 왼쪽→오른쪽(실제 C→A→G→E→D 이동 방향) 순으로 정렬
+  return result.sort((a, b) => a.minFret - b.minFret);
+}
+
+// ===== 상태값 =====
+const state = {
+  mode: 'explore',          // 'explore' | 'caged' | 'triad' | 'quiz'
+  keyPc: 0,
+  labelMode: 'ko',
+  octaveOn: true,
+  selectedOrigin: null,
+
+  // CAGED 모드 상태
+  cagedKeyPc: 0,            // 기본 C코드
+  cagedSelectedForm: null,  // 선택된 폼 문자('C'|'A'|'G'|'E'|'D'), null이면 첫번째 자동
+  cagedViewMode: 'single',  // 'single' (선택한 폼만 크게) | 'chain' (5개 연결 사슬)
+
+  // 트라이어드 모드 상태
+  triKeyPc: 0,
+  triDegIdx: 0,
+  triSet: '123',
+  triFocusInv: null,
+
+  // 퀴즈 모드 상태
+  quizScope: '65',
+  quizType: 'find',
+  currentQ: null,
+  quizLocked: false
+};
+
+// ===== localStorage 개별 키 저장/불러오기 (기존 기록 그대로 유지!) =====
+function readInt(key, fallback = 0) {
+  try {
+    const v = localStorage.getItem(key);
+    if (v === null) return fallback;
+    const n = parseInt(v, 10);
+    return Number.isFinite(n) ? n : fallback;
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function writeKey(key, val) {
+  try { localStorage.setItem(key, String(val)); } catch (e) {}
+}
+
+let streakNow = 0;
+let streakBest = readInt('fb_best_streak', 0);
+let quizTotal = readInt('fb_quiz_total', 0);
+let quizCorrect = readInt('fb_quiz_correct', 0);
+
+// ===== Web Audio 따뜻한 통기타 음원 합성 (세미님 극찬 음색 그대로!) =====
+let audioCtx = null;
+
+function ensureAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  if (!audioCtx) audioCtx = new AC();
+  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+
+function midiToFreq(midi) {
+  return 440 * Math.pow(2, (midi - 69) / 12);
+}
+
+function playGuitarNote(midi, delaySec = 0, duration = 1.45, gainLevel = 0.28) {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+
+  const t0 = ctx.currentTime + delaySec;
+  const freq = midiToFreq(midi);
+
+  // 튕긴 직후 밝게 열렸다가 서서히 닫히는 로우패스 필터 → 자연스러운 줄 감쇠 느낌!
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(Math.min(4200, freq * 7.5), t0);
+  filter.frequency.exponentialRampToValueAtTime(Math.max(420, freq * 1.6), t0 + duration * 0.7);
+  filter.Q.value = 0.8;
+
+  const master = ctx.createGain();
+  master.gain.setValueAtTime(0.0001, t0);
+  master.gain.linearRampToValueAtTime(gainLevel, t0 + 0.009);
+  master.gain.exponentialRampToValueAtTime(0.0008, t0 + duration);
+
+  const osc1 = ctx.createOscillator();
+  osc1.type = 'triangle';
+  osc1.frequency.setValueAtTime(freq, t0);
+
+  const osc2 = ctx.createOscillator();
+  osc2.type = 'sawtooth';
+  osc2.frequency.setValueAtTime(freq * 2, t0);
+  const g2 = ctx.createGain();
+  g2.gain.setValueAtTime(0.18, t0);
+  g2.gain.exponentialRampToValueAtTime(0.005, t0 + 0.35);
+
+  const osc3 = ctx.createOscillator();
+  osc3.type = 'sine';
+  osc3.frequency.setValueAtTime(freq * 0.5, t0);
+  const g3 = ctx.createGain();
+  g3.gain.value = midi < 50 ? 0.16 : 0.04;
+
+  osc1.connect(filter);
+  osc2.connect(g2); g2.connect(filter);
+  osc3.connect(g3); g3.connect(filter);
+  filter.connect(master);
+  master.connect(ctx.destination);
+
+  osc1.start(t0); osc2.start(t0); osc3.start(t0);
+  osc1.stop(t0 + duration + 0.05);
+  osc2.stop(t0 + duration + 0.05);
+  osc3.stop(t0 + duration + 0.05);
+}
+
+// 6줄 코드 다운 스트럼 (저음줄부터 고음줄까지 0.036초 간격으로 자연스럽게 쫙!)
+function playChordStrum(notes, baseDelaySec = 0) {
+  if (!notes || !notes.length) return;
+  const sorted = [...notes].sort((a, b) => b.strNum - a.strNum); // 6→1번 줄
+  sorted.forEach((n, i) => {
+    playGuitarNote(n.midi, baseDelaySec + i * 0.038, 1.85, 0.21);
+    setTimeout(() => pluckVisual(n.strNum), Math.round((baseDelaySec + i * 0.038) * 1000));
+  });
+}
+
+function pluckVisual(strNum) {
+  const row = document.querySelector(`.string-row[data-str="${strNum}"]`);
+  if (!row) return;
+  row.classList.remove('plucked');
+  void row.offsetWidth;
+  row.classList.add('plucked');
+}
+
+// 지판 스크롤 컨테이너를 특정 프렛 근처로 부드럽게 이동 (모바일에서 폼 위치 자동 포커스!)
+function scrollBoardToFret(fret) {
+  const wrap = document.getElementById('boardWrap');
+  const cell = document.querySelector(`.cell[data-str="3"][data-fret="${Math.min(MAX_FRET, Math.max(0, fret))}"]`);
+  if (!wrap || !cell) return;
+  if (wrap.scrollWidth <= wrap.clientWidth + 4) return;
+  const targetLeft = Math.max(0, cell.offsetLeft - wrap.clientWidth * 0.32);
+  wrap.scrollTo({ left: targetLeft, behavior: 'smooth' });
+}
+
+// ===== 음계 · 도수 · 트라이어드 헬퍼 =====
+function formatNoteLabel(pc, keyPc, mode) {
+  if (mode === 'en') return NOTES_EN[pc];
+  if (mode === 'deg') {
+    const base = keyPc === null ? 0 : keyPc;
+    const diff = (pc - base + 12) % 12;
+    const idx = MAJOR_INTERVALS.indexOf(diff);
+    if (idx !== -1) return String(idx + 1);
+    const sharpIdx = MAJOR_INTERVALS.indexOf((diff - 1 + 12) % 12);
+    return sharpIdx !== -1 ? (sharpIdx + 1) + '#' : '?';
+  }
+  return NOTES_KO[pc];
+}
+
+function getMajorScalePcs(keyPc) {
+  return MAJOR_INTERVALS.map(i => (keyPc + i) % 12);
+}
+
+function findFretsOnString(strNum, targetPc, maxFret = 12) {
+  const s = STRINGS.find(x => x.num === strNum);
+  const res = [];
+  for (let f = 0; f <= maxFret; f++) {
+    if ((s.midi + f) % 12 === targetPc) res.push(f);
+  }
+  return res;
+}
+
+function computeTriadShapes(keyPc, degIdx, strSet) {
+  const scale = getMajorScalePcs(keyPc);
+  const rootPc = scale[degIdx];
+  const thirdPc = scale[(degIdx + 2) % 7];
+  const fifthPc = scale[(degIdx + 4) % 7];
+  const degMeta = DIATONIC_DEGREES[degIdx];
+  const chordName = NOTES_EN[rootPc] + degMeta.quality;
+  const lowToHigh = strSet === '123' ? [3, 2, 1] : [4, 3, 2];
+
+  const inversions = [
+    { inv: 0, title: '기본 위치', pcs: [rootPc, thirdPc, fifthPc] },
+    { inv: 1, title: '1전위',    pcs: [thirdPc, fifthPc, rootPc] },
+    { inv: 2, title: '2전위',    pcs: [fifthPc, rootPc, thirdPc] }
+  ];
+
+  return inversions.map(info => {
+    const fLowOpts = findFretsOnString(lowToHigh[0], info.pcs[0], MAX_FRET);
+    const fMidOpts = findFretsOnString(lowToHigh[1], info.pcs[1], MAX_FRET);
+    const fHighOpts = findFretsOnString(lowToHigh[2], info.pcs[2], MAX_FRET);
+
+    let best = null;
+    for (const fl of fLowOpts) {
+      for (const fm of fMidOpts) {
+        for (const fh of fHighOpts) {
+          const minF = Math.min(fl, fm, fh);
+          const maxF = Math.max(fl, fm, fh);
+          const span = maxF - minF;
+          if (span <= 4) {
+            const score = span * 20 + minF;
+            if (!best || score < best.score) {
+              best = {
+                score,
+                notes: [
+                  { strNum: lowToHigh[0], fret: fl, pc: info.pcs[0], midi: STRINGS.find(s => s.num === lowToHigh[0]).midi + fl },
+                  { strNum: lowToHigh[1], fret: fm, pc: info.pcs[1], midi: STRINGS.find(s => s.num === lowToHigh[1]).midi + fm },
+                  { strNum: lowToHigh[2], fret: fh, pc: info.pcs[2], midi: STRINGS.find(s => s.num === lowToHigh[2]).midi + fh }
+                ]
+              };
+            }
+          }
+        }
+      }
+    }
+
+    return {
+      inv: info.inv,
+      title: info.title,
+      chordName,
+      degMeta,
+      pcs: info.pcs,
+      notes: best ? best.notes : []
+    };
+  });
+}
+
+// ===== 지판 DOM 생성 (0~15프렛) =====
+function buildFretboard() {
+  const fb = document.getElementById('fretboard');
+  fb.innerHTML = '';
+
+  const head = document.createElement('div');
+  head.className = 'fb-row fb-head';
+  for (let f = 0; f <= MAX_FRET; f++) {
+    const num = document.createElement('div');
+    num.className = 'fret-num' + (f === 0 ? ' sticky-open' : '') + (INLAY_FRETS.includes(f) ? ' dot-mark' : '');
+    num.textContent = f === 0 ? '개방' : String(f);
+    head.appendChild(num);
+  }
+  fb.appendChild(head);
+
+  STRINGS.forEach(s => {
+    const row = document.createElement('div');
+    row.className = 'fb-row string-row';
+    row.dataset.str = String(s.num);
+    row.style.setProperty('--sw', s.thick);
+    row.style.setProperty('--sc', s.color);
+
+    for (let f = 0; f <= MAX_FRET; f++) {
+      const midi = s.midi + f;
+      const pc = midi % 12;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cell' + (f === 0 ? ' open-cell' : '');
+      btn.dataset.str = String(s.num);
+      btn.dataset.fret = String(f);
+      btn.dataset.pc = String(pc);
+      btn.dataset.midi = String(midi);
+      btn.setAttribute('aria-label', `${s.num}번 줄 ${f}프렛 ${NOTES_EN[pc]}`);
+
+      if (f === 0) {
+        const badge = document.createElement('span');
+        badge.className = 'open-badge';
+        badge.textContent = `${s.num}줄`;
+        btn.appendChild(badge);
+      }
+
+      if ([3, 5, 7, 9, 15].includes(f) && s.num === 3) {
+        const inlay = document.createElement('span');
+        inlay.className = 'inlay-dot';
+        btn.appendChild(inlay);
+      }
+      if (f === 12 && (s.num === 2 || s.num === 4)) {
+        const inlay = document.createElement('span');
+        inlay.className = 'inlay-dot';
+        btn.appendChild(inlay);
+      }
+
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.textContent = NOTES_KO[pc];
+      btn.appendChild(dot);
+
+      btn.addEventListener('click', () => onFretTap(s.num, f, pc, midi, btn));
+      row.appendChild(btn);
+    }
+    fb.appendChild(row);
+  });
+}
+
+// ===== 컨트롤 칩 빌더 =====
+function buildChips() {
+  // 탐색 키 칩
+  const keyWrap = document.getElementById('keyChips');
+  keyWrap.innerHTML = '';
+  KEY_OPTIONS.forEach(k => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip' + (k.pc !== null ? ' mono' : '');
+    b.textContent = k.name;
+    b.dataset.kpc = k.pc === null ? 'all' : String(k.pc);
+    b.addEventListener('click', () => {
+      state.keyPc = k.pc;
+      state.selectedOrigin = null;
+      syncChips();
+      renderBoard();
+    });
+    keyWrap.appendChild(b);
+  });
+
+  // CAGED 코드 칩
+  const cKeyWrap = document.getElementById('cagedKeyChips');
+  cKeyWrap.innerHTML = '';
+  KEY_OPTIONS.filter(k => k.pc !== null).forEach(k => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip mono';
+    b.textContent = k.name;
+    b.dataset.ckpc = String(k.pc);
+    b.addEventListener('click', () => {
+      state.cagedKeyPc = k.pc;
+      const forms = computeCagedForms(k.pc);
+      state.cagedSelectedForm = forms[0].form;
+      syncChips();
+      renderCagedCards();
+      renderBoard();
+      playChordStrum(forms[0].notes);
+      scrollBoardToFret(forms[0].minFret);
+    });
+    cKeyWrap.appendChild(b);
+  });
+
+  // CAGED 보기 전환
+  document.getElementById('cagedViewSingle').addEventListener('click', () => {
+    state.cagedViewMode = 'single';
+    syncChips();
+    renderCagedCards();
+    renderBoard();
+  });
+  document.getElementById('cagedViewChain').addEventListener('click', () => {
+    state.cagedViewMode = 'chain';
+    syncChips();
+    renderCagedCards();
+    renderBoard();
+  });
+
+  // CAGED 5개 폼 순서대로 스트럼
+  document.getElementById('playAllCaged').addEventListener('click', () => {
+    const forms = computeCagedForms(state.cagedKeyPc);
+    state.cagedViewMode = 'single';
+    forms.forEach((fm, idx) => {
+      setTimeout(() => {
+        state.cagedSelectedForm = fm.form;
+        syncChips();
+        renderCagedCards();
+        renderBoard();
+        playChordStrum(fm.notes);
+        scrollBoardToFret(fm.minFret);
+      }, idx * 1200);
+    });
+  });
+
+  // 트라이어드 키 칩
+  const triKeyWrap = document.getElementById('triKeyChips');
+  triKeyWrap.innerHTML = '';
+  KEY_OPTIONS.filter(k => k.pc !== null).forEach(k => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip mono';
+    b.textContent = k.name;
+    b.dataset.tkpc = String(k.pc);
+    b.addEventListener('click', () => {
+      state.triKeyPc = k.pc;
+      state.triFocusInv = null;
+      syncChips();
+      renderBoard();
+      renderTriadCards();
+    });
+    triKeyWrap.appendChild(b);
+  });
+
+  // 트라이어드 도수 칩
+  const triDegWrap = document.getElementById('triDegChips');
+  triDegWrap.innerHTML = '';
+  DIATONIC_DEGREES.forEach(d => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip mono';
+    b.dataset.tdeg = String(d.idx);
+    b.addEventListener('click', () => {
+      state.triDegIdx = d.idx;
+      state.triFocusInv = null;
+      syncChips();
+      renderBoard();
+      renderTriadCards();
+      const shapes = computeTriadShapes(state.triKeyPc, state.triDegIdx, state.triSet);
+      playTriadShape(shapes[0]);
+    });
+    triDegWrap.appendChild(b);
+  });
+
+  document.querySelectorAll('#labelChips .chip').forEach(b => {
+    b.addEventListener('click', () => {
+      state.labelMode = b.dataset.label;
+      syncChips();
+      renderBoard();
+    });
+  });
+
+  const octBtn = document.getElementById('octaveToggle');
+  octBtn.addEventListener('click', () => {
+    state.octaveOn = !state.octaveOn;
+    octBtn.setAttribute('aria-pressed', String(state.octaveOn));
+    octBtn.textContent = state.octaveOn ? '옥타브 치트키 ON' : '옥타브 치트키 OFF';
+    if (!state.octaveOn) state.selectedOrigin = null;
+    renderBoard();
+  });
+
+  document.querySelectorAll('#triSetChips .chip').forEach(b => {
+    b.addEventListener('click', () => {
+      state.triSet = b.dataset.triset;
+      state.triFocusInv = null;
+      syncChips();
+      renderBoard();
+      renderTriadCards();
+    });
+  });
+
+  document.getElementById('playAllTriads').addEventListener('click', () => {
+    const shapes = computeTriadShapes(state.triKeyPc, state.triDegIdx, state.triSet);
+    shapes.forEach((sh, i) => {
+      setTimeout(() => {
+        state.triFocusInv = sh.inv;
+        renderBoard();
+        renderTriadCards();
+        playTriadShape(sh);
+      }, i * 1050);
+    });
+    setTimeout(() => {
+      state.triFocusInv = null;
+      renderBoard();
+      renderTriadCards();
+    }, 3300);
+  });
+
+  document.querySelectorAll('#quizScopeChips .chip').forEach(b => {
+    b.addEventListener('click', () => {
+      state.quizScope = b.dataset.scope;
+      syncChips();
+      nextQuizQuestion();
+    });
+  });
+
+  document.querySelectorAll('#quizTypeChips .chip').forEach(b => {
+    b.addEventListener('click', () => {
+      state.quizType = b.dataset.qtype;
+      syncChips();
+      nextQuizQuestion();
+    });
+  });
+
+  document.getElementById('quizHintBtn').addEventListener('click', () => {
+    if (!state.currentQ) return;
+    playGuitarNote(state.currentQ.midi, 0, 1.6, 0.3);
+    pluckVisual(state.currentQ.strNum);
+  });
+
+  document.getElementById('quizNextBtn').addEventListener('click', nextQuizQuestion);
+
+  const pad = document.getElementById('notePad');
+  pad.innerHTML = '';
+  NATURAL_PCS.forEach(pc => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'note-btn';
+    b.dataset.pc = String(pc);
+    b.innerHTML = `${NOTES_EN[pc]}<small>${NOTES_KO[pc]}</small>`;
+    b.addEventListener('click', () => onQuizNoteGuess(pc, b));
+    pad.appendChild(b);
+  });
+
+  document.querySelectorAll('.mode-tab').forEach(t => {
+    t.addEventListener('click', () => {
+      state.mode = t.dataset.mode;
+      document.querySelectorAll('.mode-tab').forEach(x => {
+        x.setAttribute('aria-selected', String(x === t));
+      });
+      document.getElementById('panelExplore').classList.toggle('hide', state.mode !== 'explore');
+      document.getElementById('panelCaged').classList.toggle('hide', state.mode !== 'caged');
+      document.getElementById('panelTriad').classList.toggle('hide', state.mode !== 'triad');
+      document.getElementById('panelQuiz').classList.toggle('hide', state.mode !== 'quiz');
+
+      if (state.mode === 'caged') {
+        const forms = computeCagedForms(state.cagedKeyPc);
+        if (!state.cagedSelectedForm) state.cagedSelectedForm = forms[0].form;
+        renderCagedCards();
+      } else if (state.mode === 'triad') {
+        renderTriadCards();
+      } else if (state.mode === 'quiz' && !state.currentQ) {
+        nextQuizQuestion();
+      }
+      updateLegend();
+      renderBoard();
+    });
+  });
+
+  syncChips();
+}
+
+function syncChips() {
+  document.querySelectorAll('#keyChips .chip').forEach(b => {
+    const val = b.dataset.kpc === 'all' ? null : parseInt(b.dataset.kpc, 10);
+    b.setAttribute('aria-pressed', String(state.keyPc === val));
+  });
+  document.querySelectorAll('#labelChips .chip').forEach(b => {
+    b.setAttribute('aria-pressed', String(state.labelMode === b.dataset.label));
+  });
+  document.querySelectorAll('#cagedKeyChips .chip').forEach(b => {
+    b.setAttribute('aria-pressed', String(state.cagedKeyPc === parseInt(b.dataset.ckpc, 10)));
+  });
+  document.getElementById('cagedViewSingle').setAttribute('aria-pressed', String(state.cagedViewMode === 'single'));
+  document.getElementById('cagedViewChain').setAttribute('aria-pressed', String(state.cagedViewMode === 'chain'));
+
+  document.querySelectorAll('#triKeyChips .chip').forEach(b => {
+    b.setAttribute('aria-pressed', String(state.triKeyPc === parseInt(b.dataset.tkpc, 10)));
+  });
+  const triScale = getMajorScalePcs(state.triKeyPc);
+  document.querySelectorAll('#triDegChips .chip').forEach(b => {
+    const idx = parseInt(b.dataset.tdeg, 10);
+    const meta = DIATONIC_DEGREES[idx];
+    const chord = NOTES_EN[triScale[idx]] + meta.quality;
+    b.textContent = `${meta.roman} · ${chord}`;
+    b.setAttribute('aria-pressed', String(state.triDegIdx === idx));
+  });
+  document.querySelectorAll('#triSetChips .chip').forEach(b => {
+    b.setAttribute('aria-pressed', String(state.triSet === b.dataset.triset));
+  });
+  document.querySelectorAll('#quizScopeChips .chip').forEach(b => {
+    b.setAttribute('aria-pressed', String(state.quizScope === b.dataset.scope));
+  });
+  document.querySelectorAll('#quizTypeChips .chip').forEach(b => {
+    b.setAttribute('aria-pressed', String(state.quizType === b.dataset.qtype));
+  });
+}
+
+// ===== CAGED 5개 카드 렌더 =====
+function renderCagedCards() {
+  const wrap = document.getElementById('cagedCards');
+  wrap.innerHTML = '';
+  const forms = computeCagedForms(state.cagedKeyPc);
+  if (!state.cagedSelectedForm || !forms.some(f => f.form === state.cagedSelectedForm)) {
+    state.cagedSelectedForm = forms[0].form;
+  }
+
+  forms.forEach(fm => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    const isSel = state.cagedSelectedForm === fm.form;
+    const cls = ['caged-card'];
+    if (state.cagedViewMode === 'chain' || isSel) {
+      cls.push(`active-${fm.form}`);
+    } else {
+      cls.push('dimmed');
+    }
+    btn.className = cls.join(' ');
+    btn.innerHTML = `
+      <div class="c-head"><span class="c-dot" style="background:${fm.colorVar}"></span>${fm.form}폼</div>
+      <div class="c-range">${fm.minFret}~${fm.maxFret}프렛</div>
+    `;
+    btn.addEventListener('click', () => {
+      state.cagedSelectedForm = fm.form;
+      if (state.cagedViewMode !== 'single') {
+        state.cagedViewMode = 'single';
+        syncChips();
+      }
+      renderCagedCards();
+      renderBoard();
+      playChordStrum(fm.notes);
+      scrollBoardToFret(fm.minFret);
+    });
+    wrap.appendChild(btn);
+  });
+
+  const cur = forms.find(f => f.form === state.cagedSelectedForm) || forms[0];
+  const orderText = forms.map(f => f.form).join(' → ');
+  document.getElementById('readoutMain').innerHTML = state.cagedViewMode === 'chain'
+    ? `<b>${NOTES_EN[state.cagedKeyPc]} 코드</b> · 지판 전체 사슬 순서: <b>${orderText}</b>`
+    : `<b>${NOTES_EN[state.cagedKeyPc]} (${cur.form}폼)</b> · ${cur.minFret}~${cur.maxFret}프렛 구간 (흰 테두리가 으뜸음!)`;
+  document.getElementById('readoutTip').innerHTML =
+    cur.muted.length && state.cagedViewMode === 'single'
+      ? `<b>${cur.muted.join('·')}번 줄(×)</b>은 치지 않고 뮤트! 카드를 다시 누르면 6줄 스트럼 소리를 들을 수 있어요.`
+      : `카드를 왼쪽→오른쪽 순으로 누르면 <b>${orderText}</b> 연결이 그대로 손에 익어요!`;
+}
+
+// ===== 트라이어드 카드 3장 그리기 =====
+function renderTriadCards() {
+  const wrap = document.getElementById('triCards');
+  wrap.innerHTML = '';
+  const shapes = computeTriadShapes(state.triKeyPc, state.triDegIdx, state.triSet);
+
+  shapes.forEach(sh => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    const isAct = state.triFocusInv === null || state.triFocusInv === sh.inv;
+    btn.className = 'tri-card' + (isAct ? ` active-${sh.inv}` : '');
+    const colorVar = sh.inv === 0 ? 'var(--gold-bright)' : sh.inv === 1 ? 'var(--teal-bright)' : 'var(--violet-bright)';
+    const fretText = sh.notes.length
+      ? sh.notes.map(n => `${n.strNum}줄 ${n.fret}f(${NOTES_EN[n.pc]})`).join(' · ')
+      : '범위 내 없음';
+    btn.innerHTML = `
+      <div class="t-name"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${colorVar}"></span>${sh.title} · ${sh.chordName}</div>
+      <div class="t-notes">${fretText}</div>
+    `;
+    btn.addEventListener('click', () => {
+      state.triFocusInv = state.triFocusInv === sh.inv ? null : sh.inv;
+      renderTriadCards();
+      renderBoard();
+      playTriadShape(sh);
+    });
+    wrap.appendChild(btn);
+  });
+
+  const base = shapes[0];
+  document.getElementById('readoutMain').innerHTML =
+    `<b>${NOTES_EN[state.triKeyPc]}키 ${base.degMeta.roman}(${base.chordName})</b> — ${state.triSet === '123' ? '1·2·3번 줄' : '2·3·4번 줄'} 3개 전위`;
+  document.getElementById('readoutTip').innerHTML =
+    `카드를 누르면 해당 삼각형만 딱 남기고 <b>아르페지오(3음)</b>로 들려줘요. 배열 회전: [1,3,5] → [3,5,1] → [5,1,3]!`;
+}
+
+function playTriadShape(sh) {
+  if (!sh || !sh.notes.length) return;
+  sh.notes.forEach((n, i) => {
+    playGuitarNote(n.midi, i * 0.13, 1.5, 0.24);
+    setTimeout(() => pluckVisual(n.strNum), i * 130);
+  });
+}
+
+// ===== 지판 렌더링 =====
+function renderBoard() {
+  const cells = document.querySelectorAll('#fretboard .cell');
+  // 이전 렌더에서 남긴 뮤트 X표시와 CAGED 배경 클래스 깔끔히 정리
+  document.querySelectorAll('#fretboard .mute-mark').forEach(el => el.remove());
+
+  cells.forEach(c => {
+    c.classList.remove('caged-zone-C', 'caged-zone-A', 'caged-zone-G', 'caged-zone-E', 'caged-zone-D');
+  });
+
+  if (state.mode === 'explore') {
+    const scalePcs = state.keyPc === null ? null : getMajorScalePcs(state.keyPc);
+    const origin = state.octaveOn ? state.selectedOrigin : null;
+
+    cells.forEach(c => {
+      const strNum = parseInt(c.dataset.str, 10);
+      const fret = parseInt(c.dataset.fret, 10);
+      const pc = parseInt(c.dataset.pc, 10);
+      const dot = c.querySelector('.dot');
+      dot.className = 'dot';
+      dot.textContent = formatNoteLabel(pc, state.keyPc, state.labelMode);
+
+      if (origin) {
+        if (strNum === origin.strNum && fret === origin.fret) {
+          dot.classList.add('octave-origin');
+        } else if (pc === origin.pc) {
+          dot.classList.add('octave-hit');
+        } else if (scalePcs && scalePcs.includes(pc)) {
+          dot.classList.add('dim');
+        } else {
+          dot.classList.add('hidden');
+        }
+        return;
+      }
+
+      if (scalePcs === null) {
+        dot.classList.add(NATURAL_PCS.includes(pc) ? 'scale' : 'dim');
+      } else if (pc === state.keyPc) {
+        dot.classList.add('root');
+      } else if (scalePcs.includes(pc)) {
+        dot.classList.add('scale');
+      } else {
+        dot.classList.add('hidden');
+      }
+    });
+  }
+
+  else if (state.mode === 'caged') {
+    const forms = computeCagedForms(state.cagedKeyPc);
+    const showForms = state.cagedViewMode === 'chain'
+      ? forms
+      : forms.filter(f => f.form === state.cagedSelectedForm);
+
+    // 빠른 조회용 맵 ("strNum-fret" → { form, isRoot })
+    const hitMap = new Map();
+    showForms.forEach(fm => {
+      fm.notes.forEach(n => {
+        const key = `${n.strNum}-${n.fret}`;
+        if (!hitMap.has(key)) hitMap.set(key, { form: fm.form, isRoot: n.isRoot });
+      });
+    });
+
+    // '선택한 폼만 크게'일 때는 뮤트 줄의 0프렛 칸에 빨간 × 표시!
+    if (state.cagedViewMode === 'single' && showForms[0]) {
+      showForms[0].muted.forEach(mStr => {
+        const openCell = document.querySelector(`.cell[data-str="${mStr}"][data-fret="0"]`);
+        if (openCell) {
+          const x = document.createElement('span');
+          x.className = 'mute-mark';
+          x.textContent = '×';
+          openCell.appendChild(x);
+        }
+      });
+    }
+
+    cells.forEach(c => {
+      const strNum = parseInt(c.dataset.str, 10);
+      const fret = parseInt(c.dataset.fret, 10);
+      const pc = parseInt(c.dataset.pc, 10);
+      const dot = c.querySelector('.dot');
+      const key = `${strNum}-${fret}`;
+
+      // 구간 배경 음영
+      if (state.cagedViewMode === 'single' && showForms[0]) {
+        const fm = showForms[0];
+        if (fret >= fm.minFret && fret <= fm.maxFret) {
+          c.classList.add(`caged-zone-${fm.form}`);
+        }
+      } else {
+        const zoneForm = forms.find(f => fret >= f.minFret && fret <= f.maxFret);
+        if (zoneForm) c.classList.add(`caged-zone-${zoneForm.form}`);
+      }
+
+      if (hitMap.has(key)) {
+        const info = hitMap.get(key);
+        dot.className = `dot caged-${info.form}` + (info.isRoot ? ' caged-root' : '');
+        dot.textContent = info.isRoot ? 'R' : (state.labelMode === 'en' ? NOTES_EN[pc] : NOTES_KO[pc]);
+      } else {
+        dot.className = 'dot hidden';
+      }
+    });
+  }
+
+  else if (state.mode === 'triad') {
+    const shapes = computeTriadShapes(state.triKeyPc, state.triDegIdx, state.triSet);
+    const triMap = new Map();
+    shapes.forEach(sh => {
+      sh.notes.forEach(n => {
+        if (state.triFocusInv === null || state.triFocusInv === sh.inv) {
+          triMap.set(`${n.strNum}-${n.fret}`, sh.inv);
+        }
+      });
+    });
+
+    const scalePcs = getMajorScalePcs(state.triKeyPc);
+    const activeSet = state.triSet === '123' ? [1, 2, 3] : [2, 3, 4];
+
+    cells.forEach(c => {
+      const strNum = parseInt(c.dataset.str, 10);
+      const fret = parseInt(c.dataset.fret, 10);
+      const pc = parseInt(c.dataset.pc, 10);
+      const dot = c.querySelector('.dot');
+      const key = `${strNum}-${fret}`;
+
+      dot.className = 'dot';
+      dot.textContent = state.labelMode === 'en' ? NOTES_EN[pc] : NOTES_KO[pc];
+
+      if (triMap.has(key)) {
+        dot.classList.add(`tri-${triMap.get(key)}`);
+      } else if (activeSet.includes(strNum) && scalePcs.includes(pc)) {
+        dot.classList.add('tri-dim');
+      } else {
+        dot.classList.add('hidden');
+      }
+    });
+  }
+
+  else if (state.mode === 'quiz') {
+    const q = state.currentQ;
+    cells.forEach(c => {
+      const strNum = parseInt(c.dataset.str, 10);
+      const fret = parseInt(c.dataset.fret, 10);
+      const pc = parseInt(c.dataset.pc, 10);
+      const dot = c.querySelector('.dot');
+
+      dot.className = 'dot hidden';
+      dot.textContent = NOTES_EN[pc];
+
+      if (!q) return;
+      if (q.kind === 'name' && strNum === q.strNum && fret === q.fret) {
+        dot.className = 'dot quiz-target';
+        dot.textContent = '?';
+      }
+    });
+  }
+}
+
+function updateLegend() {
+  const box = document.getElementById('legendBox');
+  if (state.mode === 'explore') {
+    box.innerHTML = `
+      <span><i style="background:var(--gold-bright)"></i>으뜸음/기준</span>
+      <span><i style="background:var(--coral-bright)"></i>같은 음(옥타브)</span>
+      <span><i style="background:#f5ecdc;border:1px solid #999"></i>선택 키 음</span>
+    `;
+  } else if (state.mode === 'caged') {
+    box.innerHTML = `
+      <span><i style="background:var(--coral-bright)"></i>C</span>
+      <span><i style="background:var(--gold-bright)"></i>A</span>
+      <span><i style="background:var(--teal-bright)"></i>G</span>
+      <span><i style="background:var(--sky-bright)"></i>E</span>
+      <span><i style="background:var(--violet-bright)"></i>D</span>
+      <span><b style="color:var(--ink)">R</b> 으뜸음</span>
+    `;
+  } else if (state.mode === 'triad') {
+    box.innerHTML = `
+      <span><i style="background:var(--gold-bright)"></i>기본 위치</span>
+      <span><i style="background:var(--teal-bright)"></i>1전위</span>
+      <span><i style="background:var(--violet-bright)"></i>2전위</span>
+    `;
+  } else {
+    box.innerHTML = `
+      <span><i style="background:var(--gold-bright)"></i>문제 위치</span>
+      <span><i style="background:var(--ok)"></i>정답</span>
+      <span><i style="background:var(--bad)"></i>오답</span>
+    `;
+  }
+}
+
+// ===== 지판 셀 터치 처리 =====
+function onFretTap(strNum, fret, pc, midi, btn) {
+  playGuitarNote(midi, 0, 1.5, 0.3);
+  pluckVisual(strNum);
+
+  if (state.mode === 'explore') {
+    const sameOrigin = state.selectedOrigin &&
+      state.selectedOrigin.strNum === strNum &&
+      state.selectedOrigin.fret === fret;
+
+    if (state.octaveOn) {
+      state.selectedOrigin = sameOrigin ? null : { strNum, fret, pc, midi };
+      renderBoard();
+    }
+
+    const octaveNum = Math.floor(midi / 12) - 1;
+    const sameCount = countSamePcPositions(pc);
+    document.getElementById('readoutMain').innerHTML =
+      `<b>${strNum}번 줄 ${fret}프렛</b> · ${NOTES_EN[pc]}${octaveNum} (${NOTES_KO[pc]})`;
+    document.getElementById('readoutTip').innerHTML = state.octaveOn && state.selectedOrigin
+      ? `지판 0~${MAX_FRET}프렛 안에서 <b>${NOTES_EN[pc]}(${NOTES_KO[pc]})</b>는 모두 <b>${sameCount}곳</b>! 한 번 더 누르면 해제돼요.`
+      : `치트키: 같은 음은 보통 <b>2줄 아래 + 2프렛 오른쪽</b> (2·3번 줄을 걸치면 <b>+3프렛</b>)에 있어요.`;
+  }
+
+  else if (state.mode === 'caged' || state.mode === 'triad') {
+    const octaveNum = Math.floor(midi / 12) - 1;
+    document.getElementById('readoutMain').innerHTML =
+      `<b>${strNum}번 줄 ${fret}프렛</b> · ${NOTES_EN[pc]}${octaveNum} (${NOTES_KO[pc]})`;
+  }
+
+  else if (state.mode === 'quiz') {
+    const q = state.currentQ;
+    if (!q || q.kind !== 'find' || state.quizLocked) return;
+
+    const dot = btn.querySelector('.dot');
+    const isRight = (strNum === q.strNum && pc === q.pc);
+    recordQuizResult(isRight);
+
+    if (isRight) {
+      state.quizLocked = true;
+      dot.className = 'dot quiz-ok';
+      dot.textContent = NOTES_EN[pc];
+      setQuizFeedback(`정답! ${strNum}번 줄 ${fret}프렛이 ${NOTES_EN[pc]}(${NOTES_KO[pc]})예요 👏`, 'ok');
+      document.getElementById('readoutMain').innerHTML = `<b>연속 ${streakNow}콤보!</b> 바로 다음 문제로 넘어갈게요.`;
+      setTimeout(nextQuizQuestion, 900);
+    } else {
+      dot.className = 'dot quiz-bad';
+      dot.textContent = NOTES_EN[pc];
+      setQuizFeedback(`여긴 ${strNum}번 줄 ${NOTES_EN[pc]}(${NOTES_KO[pc]})! 다시 눌러 보세요.`, 'bad');
+      setTimeout(() => {
+        if (!state.quizLocked) dot.className = 'dot hidden';
+      }, 650);
+    }
+  }
+}
+
+function countSamePcPositions(pc) {
+  let n = 0;
+  STRINGS.forEach(s => {
+    for (let f = 0; f <= MAX_FRET; f++) {
+      if ((s.midi + f) % 12 === pc) n++;
+    }
+  });
+  return n;
+}
+
+// ===== 퀴즈 로직 (퀴즈는 0~11프렛 핵심 구간 기준 유지!) =====
+function getQuizStrings() {
+  if (state.quizScope === '65') return [6, 5];
+  if (state.quizScope === '4321') return [4, 3, 2, 1];
+  return [6, 5, 4, 3, 2, 1];
+}
+
+function nextQuizQuestion() {
+  state.quizLocked = false;
+  const poolStrings = getQuizStrings();
+  const strNum = poolStrings[Math.floor(Math.random() * poolStrings.length)];
+  const strObj = STRINGS.find(s => s.num === strNum);
+
+  const candidates = [];
+  for (let f = 0; f <= 11; f++) {
+    const pc = (strObj.midi + f) % 12;
+    if (NATURAL_PCS.includes(pc)) candidates.push({ strNum, fret: f, pc, midi: strObj.midi + f });
+  }
+  const pick = candidates[Math.floor(Math.random() * candidates.length)];
+
+  const kind = state.quizType === 'mix'
+    ? (Math.random() < 0.5 ? 'find' : 'name')
+    : state.quizType;
+
+  state.currentQ = { ...pick, kind };
+
+  const qEl = document.getElementById('quizQuestion');
+  const pad = document.getElementById('notePad');
+  setQuizFeedback('', '');
+  document.querySelectorAll('#notePad .note-btn').forEach(b => b.className = 'note-btn');
+
+  if (kind === 'find') {
+    qEl.innerHTML = `<span style="color:var(--gold)">${pick.strNum}번 줄</span>에서 <b>${NOTES_EN[pick.pc]} (${NOTES_KO[pick.pc]})</b>를 눌러 보세요!`;
+    pad.classList.add('hide');
+    document.getElementById('readoutTip').innerHTML = `팁: 지판에서 <b>${pick.strNum}번 줄</b>을 따라 찾고, <b>힌트 소리</b>를 눌러 음 높이도 맞춰 보세요.`;
+  } else {
+    qEl.innerHTML = `반짝이는 <b>${pick.strNum}번 줄 ${pick.fret}프렛</b>은 무슨 음일까요?`;
+    pad.classList.remove('hide');
+    playGuitarNote(pick.midi, 0.05, 1.4, 0.28);
+    pluckVisual(pick.strNum);
+    document.getElementById('readoutTip').innerHTML = `소리를 다시 듣고 싶으면 <b>힌트 소리</b> 버튼을 누르세요.`;
+  }
+
+  renderBoard();
+}
+
+function onQuizNoteGuess(pc, btn) {
+  const q = state.currentQ;
+  if (!q || q.kind !== 'name' || state.quizLocked) return;
+
+  const isRight = pc === q.pc;
+  recordQuizResult(isRight);
+
+  if (isRight) {
+    state.quizLocked = true;
+    btn.classList.add('correct');
+    const targetCell = document.querySelector(`.cell[data-str="${q.strNum}"][data-fret="${q.fret}"] .dot`);
+    if (targetCell) {
+      targetCell.className = 'dot quiz-ok';
+      targetCell.textContent = NOTES_EN[q.pc];
+    }
+    playGuitarNote(q.midi, 0, 1.5, 0.3);
+    pluckVisual(q.strNum);
+    setQuizFeedback(`정답! ${NOTES_EN[q.pc]}(${NOTES_KO[q.pc]}) 맞아요 👏`, 'ok');
+    setTimeout(nextQuizQuestion, 900);
+  } else {
+    btn.classList.add('wrong');
+    setQuizFeedback(`아쉬워요, ${NOTES_EN[pc]}(${NOTES_KO[pc]}) 아니에요. 다시!`, 'bad');
+    setTimeout(() => btn.classList.remove('wrong'), 500);
+  }
+}
+
+function recordQuizResult(isRight) {
+  quizTotal += 1;
+  if (isRight) {
+    quizCorrect += 1;
+    streakNow += 1;
+    if (streakNow > streakBest) {
+      streakBest = streakNow;
+      writeKey('fb_best_streak', streakBest);
+    }
+  } else {
+    streakNow = 0;
+  }
+  writeKey('fb_quiz_total', quizTotal);
+  writeKey('fb_quiz_correct', quizCorrect);
+  updateStatsUI();
+}
+
+function setQuizFeedback(msg, cls) {
+  const el = document.getElementById('quizFeedback');
+  el.textContent = msg;
+  el.className = 'quiz-feedback' + (cls ? ' ' + cls : '');
+}
+
+function updateStatsUI() {
+  document.getElementById('streakNow').textContent = String(streakNow);
+  document.getElementById('streakBest').textContent = String(streakBest);
+  document.getElementById('accRate').textContent =
+    quizTotal > 0 ? Math.round((quizCorrect / quizTotal) * 100) + '%' : '-';
+}
+
+// ===== 시작! =====
+buildFretboard();
+buildChips();
+updateStatsUI();
+updateLegend();
+renderBoard();
+</script>
+</body>
+</html>
